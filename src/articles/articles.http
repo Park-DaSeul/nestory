@@ -1,0 +1,60 @@
+### 전체 목록 조회
+GET http://localhost:3000/articles
+
+### 단건 조회
+GET http://localhost:3000/articles/1
+
+### 새 글 생성 - 정상 (201)
+POST http://localhost:3000/articles
+Content-Type: application/json
+
+{
+  "title": "세 번째 글",
+  "content": "본문 내용입니다."
+}
+
+### 새 글 생성 - 필수값 누락 (400)
+POST http://localhost:3000/articles
+Content-Type: application/json
+
+{
+  "title": "제목만 보낸 경우"
+}
+
+### 새 글 생성 - 허용되지 않은 필드 포함 (400, .strict())
+POST http://localhost:3000/articles
+Content-Type: application/json
+
+{
+  "title": "세 번째 글",
+  "content": "본문 내용입니다.",
+  "extra": "불필요한 필드"
+}
+
+### 게시글 수정 - 정상 (200)
+PATCH http://localhost:3000/articles/1
+Content-Type: application/json
+
+{
+  "title": "수정된 제목"
+}
+
+### 게시글 수정 - 빈 본문 (400)
+PATCH http://localhost:3000/articles/1
+Content-Type: application/json
+
+{}
+
+### 게시글 수정 - 없는 ID (404)
+PATCH http://localhost:3000/articles/999
+Content-Type: application/json
+
+{
+  "title": "없는 글 수정"
+}
+
+### 게시글 삭제 - 정상
+DELETE http://localhost:3000/articles/1
+
+### 게시글 삭제 - 없는 ID (404)
+DELETE http://localhost:3000/articles/999

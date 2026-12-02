@@ -1,0 +1,125 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Category {
+  TOP
+  BOTTOM
+  OUTER
+  DRESS
+  SHOES
+  ACCESSORY
+}
+
+enum Season {
+  SPRING
+  SUMMER
+  FALL
+  WINTER
+}
+
+enum ImageStatus {
+  PENDING
+  ATTACHED
+}
+
+// 사용자
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  password  String
+  nickname  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clothingItems    ClothingItem[]
+  clothingOwners   ClothingOwner[]
+  storageLocations StorageLocation[]
+  recommendations  Recommendation[]
+}
+
+// 옷 주인(실제 착용자)
+model ClothingOwner {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String         @db.Uuid
+  clothingItems ClothingItem[]
+
+  @@unique([userId, name])
+}
+
+// 보관 위치
+model StorageLocation {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String         @db.Uuid
+  clothingItems ClothingItem[]
+
+  @@unique([userId, name])
+}
+
+// 옷
+model ClothingItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  category    Category
+  subCategory String?
+  color       String?
+  seasons     Season[]
+  memo        String?
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String           @db.Uuid
+  clothingOwner     ClothingOwner?   @relation(fields: [clothingOwnerId], references: [id], onDelete: SetNull)
+  clothingOwnerId   String?          @db.Uuid
+  storageLocation   StorageLocation? @relation(fields: [storageLocationId], references: [id], onDelete: SetNull)
+  storageLocationId String?          @db.Uuid
+  images            Image[]
+}
+
+// 이미지
+model Image {
+  id        String      @id @default(uuid()) @db.Uuid
+  fileUrl   String
+  key       String
+  status    ImageStatus @default(PENDING)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  clothingItem   ClothingItem? @relation(fields: [clothingItemId], references: [id], onDelete: SetNull)
+  clothingItemId String?       @db.Uuid
+}
+
+// AI 이력
+model Recommendation {
+  id        String   @id @default(uuid()) @db.Uuid
+  prompt    String
+  reason    String
+  itemIds   String[] @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.Uuid
+}
