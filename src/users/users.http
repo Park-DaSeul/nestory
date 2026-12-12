@@ -1,0 +1,89 @@
+@baseUrl = http://localhost:3000
+@email = test-user@example.com
+@password = Password123!
+@nickname = 테스트유저
+
+### 1. 회원가입 (유저 생성 - 201)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "nickname": "{{nickname}}"
+}
+
+### 1-1. 회원가입 - 중복 이메일 (409)
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "nickname": "{{nickname}}"
+}
+
+### 2. 로그인 (쿠키 발급 - 200)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 2-1. 로그인 - 잘못된 비밀번호 (401)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "WrongPassword123!"
+}
+
+### 3. 내 정보 조회 (Access 쿠키 필요 - 200)
+GET {{baseUrl}}/users/me
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 3-1. 내 정보 조회 - 쿠키 누락 (401)
+# @no-cookie-jar
+GET {{baseUrl}}/users/me
+
+### 3-2. 내 정보 수정 - 닉네임 변경 (200)
+PATCH {{baseUrl}}/users/me
+Content-Type: application/json
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+{
+  "nickname": "수정된닉네임"
+}
+
+### 3-3. 내 정보 수정 - email 수정 시도 차단 확인
+PATCH {{baseUrl}}/users/me
+Content-Type: application/json
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+{
+  "email": "changed@example.com"
+}
+
+### 4. 토큰 재발급 (Refresh 쿠키 필요 - 200)
+POST {{baseUrl}}/auth/refresh
+Cookie: refresh_token={{login.response.headers.Set-Cookie}}
+
+### 4-1. 토큰 재발급 - Refresh 쿠키 누락 (401)
+# @no-cookie-jar
+POST {{baseUrl}}/auth/refresh
+
+### 5. 로그아웃 (쿠키 삭제)
+POST {{baseUrl}}/auth/logout
+Cookie: access_token={{login.response.headers.Set-Cookie}}; refresh_token={{login.response.headers.Set-Cookie}}
+
+### 6. 회원 탈퇴 (유저 삭제)
+DELETE {{baseUrl}}/users/me
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 6-1. 회원 탈퇴 후 동일 토큰으로 내 정보 조회 시도
+GET {{baseUrl}}/users/me
+Cookie: access_token={{login.response.headers.Set-Cookie}}
