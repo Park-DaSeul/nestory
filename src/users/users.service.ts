@@ -55,6 +55,7 @@ export class UsersService {
 
     const input: UpdateUserInput = {
       ...(hashedPassword !== undefined ? { password: hashedPassword } : {}),
+      ...(dto.nickname !== undefined ? { nickname: dto.nickname } : {}),
     };
 
     return await this.usersRepository.update(id, input);

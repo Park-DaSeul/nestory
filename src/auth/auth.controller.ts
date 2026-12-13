@@ -1,10 +1,10 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
-import { loginSchema, type LoginDto } from './auth.schema.js';
+import { type LoginDto, loginSchema } from './auth.schema.js';
 import { JwtCookieAuthGuard } from '../common/guards/jwt-cookie-auth.guard.js';
 import { JwtRefreshCookieAuthGuard } from '../common/guards/jwt-refresh-cookie-auth.guard.js';
-import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator.js';
+import { type AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { clearAuthCookies, setAuthCookies } from './auth.util.js';
 import type { Response } from 'express';
 

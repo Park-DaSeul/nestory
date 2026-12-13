@@ -13,13 +13,13 @@ import {
 import { ClothingItemsService } from './clothing-items.service.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import {
-  createClothingItemSchema,
-  updateClothingItemSchema,
   type CreateClothingItemDto,
+  createClothingItemSchema,
   type UpdateClothingItemDto,
+  updateClothingItemSchema,
 } from './clothing-items.schema.js';
 import { JwtCookieAuthGuard } from '../common/guards/jwt-cookie-auth.guard.js';
-import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator.js';
+import { type AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
 
 @Controller('clothing-items')
 export class ClothingItemsController {

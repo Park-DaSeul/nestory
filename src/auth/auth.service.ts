@@ -3,7 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service.js';
 import type { LoginDto } from './auth.schema.js';
-import { issueTokens, type AuthTokens } from './auth.util.js';
+import { type AuthTokens, issueTokens } from './auth.util.js';
 
 @Injectable()
 export class AuthService {

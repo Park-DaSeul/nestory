@@ -10,6 +10,7 @@ export default defineConfig({
     include: ['**/*.spec.ts'],
     coverage: {
       provider: 'v8',
+      include: ['src/**/*.service.ts'],
       exclude: ['**/generated/**', '**/prisma/**', '**/*.spec.ts', '**/*.test.ts'],
     },
   },

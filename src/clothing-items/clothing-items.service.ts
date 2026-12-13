@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ClothingItemsRepository } from './clothing-items.repository.js';
 import type { CreateClothingItemDto, UpdateClothingItemDto } from './clothing-items.schema.js';
 import type { CreateClothingItemInput, UpdateClothingItemInput } from './clothing-items.types.js';

@@ -1,9 +1,9 @@
 import { Body, Controller, Delete, Get, Patch, Post, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
-import { createUserSchema, updateUserSchema, type CreateUserDto, type UpdateUserDto } from './users.schema.js';
+import { type CreateUserDto, createUserSchema, type UpdateUserDto, updateUserSchema } from './users.schema.js';
 import { JwtCookieAuthGuard } from '../common/guards/jwt-cookie-auth.guard.js';
-import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator.js';
+import { type AuthUser, CurrentUser } from '../common/decorators/current-user.decorator.js';
 
 @Controller('users')
 export class UsersController {

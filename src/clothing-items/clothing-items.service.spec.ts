@@ -1,5 +1,5 @@
 import { ClothingItemsService } from './clothing-items.service.js';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClothingItemsRepository } from './clothing-items.repository.js';
 import { Category, Season } from '../generated/prisma/client.js';
@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 describe('ClothingItemsService 유닛 테스트', () => {
   let service: ClothingItemsService;
   let repositoryMock: {
-    findAll: ReturnType<typeof vi.fn>;
+    findAllByUserId: ReturnType<typeof vi.fn>;
     findById: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
@@ -17,6 +17,7 @@ describe('ClothingItemsService 유닛 테스트', () => {
 
   // id 생성
   const userId = randomUUID();
+  const otherUserId = randomUUID();
   const clothingItemId = randomUUID();
   const nonClothingItemId = randomUUID();
   const createId = randomUUID();
@@ -38,8 +39,10 @@ describe('ClothingItemsService 유닛 테스트', () => {
   };
 
   beforeEach(() => {
+    vi.clearAllMocks();
+
     repositoryMock = {
-      findAll: vi.fn(),
+      findAllByUserId: vi.fn(),
       findById: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
@@ -50,23 +53,23 @@ describe('ClothingItemsService 유닛 테스트', () => {
   });
 
   // 모든 조회
-  describe('findAll', () => {
-    it('의류 아이템 목록을 반환해야 한다', async () => {
-      repositoryMock.findAll.mockResolvedValue([mockClothingItem]);
+  describe('findAllByUserId', () => {
+    it('자신의 의류 아이템 목록을 반환해야 한다', async () => {
+      repositoryMock.findAllByUserId.mockResolvedValue([mockClothingItem]);
 
-      const result = await service.findAll();
+      const result = await service.findAllByUserId(userId);
 
-      expect(repositoryMock.findAll).toHaveBeenCalledTimes(1);
+      expect(repositoryMock.findAllByUserId).toHaveBeenCalledTimes(1);
       expect(result).toEqual([mockClothingItem]);
     });
   });
 
   // 특정 조회
   describe('findById', () => {
-    it('존재하는 ID면 의류 아이템을 반환해야 한다', async () => {
+    it('자신의 존재하는 ID면 의류 아이템을 반환해야 한다', async () => {
       repositoryMock.findById.mockResolvedValue(mockClothingItem);
 
-      const result = await service.findById(clothingItemId);
+      const result = await service.findById(clothingItemId, userId);
 
       expect(repositoryMock.findById).toHaveBeenCalledWith(clothingItemId);
       expect(result).toEqual(mockClothingItem);
@@ -75,8 +78,15 @@ describe('ClothingItemsService 유닛 테스트', () => {
     it('아이템이 없으면 NotFoundException을 던져야 한다', async () => {
       repositoryMock.findById.mockResolvedValue(null);
 
-      await expect(service.findById(nonClothingItemId)).rejects.toThrow(NotFoundException);
+      await expect(service.findById(nonClothingItemId, userId)).rejects.toThrow(NotFoundException);
       expect(repositoryMock.findById).toHaveBeenCalledWith(nonClothingItemId);
+    });
+
+    it('다른 사용자의 아이템이면 ForbiddenException을 던져야 한다', async () => {
+      repositoryMock.findById.mockResolvedValue(mockClothingItem);
+
+      await expect(service.findById(clothingItemId, otherUserId)).rejects.toThrow(ForbiddenException);
+      expect(repositoryMock.findById).toHaveBeenCalledWith(clothingItemId);
     });
   });
 
@@ -97,33 +107,39 @@ describe('ClothingItemsService 유닛 테스트', () => {
       repositoryMock.create.mockResolvedValue(created);
 
       const result = await service.create(userId, dto);
+      const input = { ...dto, userId };
 
-      expect(repositoryMock.create).toHaveBeenCalledWith(userId, dto);
+      expect(repositoryMock.create).toHaveBeenCalledWith(input);
       expect(result).toEqual(created);
     });
   });
 
   // 수정
   describe('update', () => {
-    it('ID와 수정 데이터를 전달해 수정된 의류 아이템을 반환해야 한다', async () => {
+    it('수정 데이터를 전달해 의류 아이템을 수정하고 결과를 반환해야 한다', async () => {
       const dto = { name: '수정 이름', memo: '수정 메모' };
       const updated = { ...mockClothingItem, ...dto };
+      repositoryMock.findById.mockResolvedValue(mockClothingItem);
       repositoryMock.update.mockResolvedValue(updated);
 
-      const result = await service.update(clothingItemId, dto);
+      const result = await service.update(clothingItemId, userId, dto);
+      const input = dto;
 
-      expect(repositoryMock.update).toHaveBeenCalledWith(clothingItemId, dto);
+      expect(repositoryMock.findById).toHaveBeenCalledWith(clothingItemId);
+      expect(repositoryMock.update).toHaveBeenCalledWith(clothingItemId, input);
       expect(result).toEqual(updated);
     });
   });
 
   // 삭제
   describe('delete', () => {
-    it('ID를 전달해 삭제된 의류 아이템을 반환해야 한다', async () => {
+    it('자신의 의류 아이템을 삭제하고 결과를 반환해야 한다', async () => {
+      repositoryMock.findById.mockResolvedValue(mockClothingItem);
       repositoryMock.delete.mockResolvedValue(mockClothingItem);
 
-      const result = await service.delete(clothingItemId);
+      const result = await service.delete(clothingItemId, userId);
 
+      expect(repositoryMock.findById).toHaveBeenCalledWith(clothingItemId);
       expect(repositoryMock.delete).toHaveBeenCalledWith(clothingItemId);
       expect(result).toEqual(mockClothingItem);
     });
