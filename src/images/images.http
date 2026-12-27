@@ -1,0 +1,176 @@
+@baseUrl = http://localhost:3000
+@email = test-user@example.com
+@password = Password123!
+@nonExistentId = 99999999-9999-4999-8999-999999999999
+
+# Cloudinary 직접 업로드 응답 값
+@cloudName = {{signature.response.body.cloudName}}
+@apiKey = {{signature.response.body.apiKey}}
+@timestamp = {{signature.response.body.timestamp}}
+@folder = {{signature.response.body.folder}}
+@allowedFormats = {{signature.response.body.allowedFormats}}
+@getSignature = {{signature.response.body.signature}}
+
+### 0. 로그인 - 쿠키 발급 (200)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 1-1. 업로드 서명 발급 - 인증 쿠키 누락 (401)
+# @no-cookie-jar
+POST {{baseUrl}}/images/signature
+
+### 1-2. 업로드 서명 발급 - 정상 (201)
+# @name signature
+POST {{baseUrl}}/images/signature
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 2-1. Cloudinary 직접 업로드 - 허용 포맷 정상 (200)
+# @name uploadToCloudinary
+POST https://api.cloudinary.com/v1_1/{{cloudName}}/image/upload
+Content-Type: multipart/form-data; boundary=----NestoryUploadBoundary
+
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="file"; filename="test-shirt.jpg"
+Content-Type: image/jpeg
+
+< ./src/images/test-images/test-shirt.png
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="api_key"
+
+{{apiKey}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="timestamp"
+
+{{timestamp}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="folder"
+
+{{folder}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="allowed_formats"
+
+{{allowedFormats}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="signature"
+
+{{getSignature}}
+------NestoryUploadBoundary--
+
+### 2-2. Cloudinary 직접 업로드 - 비허용 포맷 거부 확인 (400, 업로드 미생성)
+POST https://api.cloudinary.com/v1_1/{{cloudName}}/image/upload
+Content-Type: multipart/form-data; boundary=----NestoryUploadBoundary
+
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="file"; filename="ttest-sample.txt"
+Content-Type: application/pdf
+
+< ./src/images/test-images/test-sample.txt
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="api_key"
+
+{{apiKey}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="timestamp"
+
+{{timestamp}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="folder"
+
+{{folder}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="allowed_formats"
+
+{{allowedFormats}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="signature"
+
+{{getSignature}}
+------NestoryUploadBoundary--
+
+### 3-1. 이미지 생성 - 인증 쿠키 누락 (401)
+# @no-cookie-jar
+POST {{baseUrl}}/images
+Content-Type: application/json
+
+{
+  "fileUrl": "{{uploadToCloudinary.response.body.secure_url}}",
+  "key": "{{uploadToCloudinary.response.body.public_id}}"
+}
+
+### 3-2. 이미지 생성 - 정상 및 temp -> items/{userId} 이동 확인 (201)
+# @name createImage
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "{{uploadToCloudinary.response.body.secure_url}}",
+  "key": "{{uploadToCloudinary.response.body.public_id}}"
+}
+
+### 3-3. 이미지 생성 - Zod 검증 - 잘못된 URL (400)
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "not-a-valid-url",
+  "key": "nestory/invalid-url"
+}
+
+### 3-4. 이미지 생성 - Zod 검증 - 허용되지 않은 필드 포함 (400, .strict())
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "{{uploadToCloudinary.response.body.secure_url}}",
+  "key": "{{uploadToCloudinary.response.body.public_id}}",
+  "extra": "불필요한 필드"
+}
+
+### 3-5. 이미지 생성 - Zod 검증 - http 스킴 / 외부 도메인 / 잘못된 cloudName (400)
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "http://res.cloudinary.com/{{cloudName}}/image/upload/v1700000000/nestory/sample.jpg",
+  "key": "{{uploadToCloudinary.response.body.public_id}}"
+}
+
+### 3-6. 이미지 생성 - Zod 검증 - 허용되지 않은 확장자 (400)
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "https://res.cloudinary.com/{{cloudName}}/image/upload/v1700000000/nestory/sample.gif",
+  "key": "{{uploadToCloudinary.response.body.public_id}}"
+}
+
+### 3-7. 이미지 생성 - Zod 검증 - 경로 조작 / 지정 폴더 외 key (400)
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "{{uploadToCloudinary.response.body.secure_url}}",
+  "key": "../other-folder/sample"
+}
+
+### 3-8. 이미지 생성 - temp 폴더가 아닌 key 거부 (400)
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "https://res.cloudinary.com/{{cloudName}}/image/upload/v1700000000/nestory/items/sample.png",
+  "key": "nestory/items/sample"
+}

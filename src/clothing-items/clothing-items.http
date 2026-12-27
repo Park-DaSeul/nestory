@@ -1,11 +1,22 @@
 @baseUrl = http://localhost:3000
 @email = test-user@example.com
 @password = Password123!
-@nickname = 테스트유저
-@itemId = {{createItem.response.body.id}}
 @nonExistentId = 99999999-9999-4999-8999-999999999999
 
-### 0-2. 로그인 (쿠키 발급 - 200)
+# Cloudinary 직접 업로드 응답 값
+@cloudName = {{signature.response.body.cloudName}}
+@apiKey = {{signature.response.body.apiKey}}
+@timestamp = {{signature.response.body.timestamp}}
+@folder = {{signature.response.body.folder}}
+@allowedFormats = {{signature.response.body.allowedFormats}}
+@getSignature = {{signature.response.body.signature}}
+
+# 동적 참조 ID
+@imageId1 = {{createImage1.response.body.id}}
+@imageId2 = {{createImage2.response.body.id}}
+@itemId = {{createItemWithImage.response.body.id}}
+
+### 0. 로그인 - 쿠키 발급 (200)
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
@@ -15,27 +26,106 @@ Content-Type: application/json
   "password": "{{password}}"
 }
 
-### 전체 목록 조회 - 인증 쿠키 누락 (401)
+### 1-1. 업로드 서명 발급 - 인증 쿠키 누락 (401)
 # @no-cookie-jar
-GET {{baseUrl}}/clothing-items
+POST {{baseUrl}}/images/signature
 
-### 전체 목록 조회 - 정상 (200)
-GET {{baseUrl}}/clothing-items
+### 1-2. 업로드 서명 발급 - 정상 (201)
+# @name signature
+POST {{baseUrl}}/images/signature
 Cookie: access_token={{login.response.headers.Set-Cookie}}
 
-### 단건 조회 - 정상 (200)
-GET {{baseUrl}}/clothing-items/{{itemId}}
-Cookie: access_token={{login.response.headers.Set-Cookie}}
+### 2-1. Cloudinary 직접 업로드 #1 - 허용 포맷 정상 (200)
+# @name uploadToCloudinary1
+POST https://api.cloudinary.com/v1_1/{{cloudName}}/image/upload
+Content-Type: multipart/form-data; boundary=----NestoryUploadBoundary
 
-### 단건 조회 - 없는 ID (404)
-GET {{baseUrl}}/clothing-items/{{nonExistentId}}
-Cookie: access_token={{login.response.headers.Set-Cookie}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="file"; filename="test-shirt-1.png"
+Content-Type: image/png
 
-### 의류 생성 - 정상 (201)
-# @name createItem
-POST {{baseUrl}}/clothing-items
+< ./src/images/test-images/test-shirt.png
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="api_key"
+
+{{apiKey}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="timestamp"
+
+{{timestamp}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="folder"
+
+{{folder}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="allowed_formats"
+
+{{allowedFormats}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="signature"
+
+{{getSignature}}
+------NestoryUploadBoundary--
+
+### 2-2. Cloudinary 직접 업로드 #2 (교체 테스트용) - 정상 (200)
+# @name uploadToCloudinary2
+POST https://api.cloudinary.com/v1_1/{{cloudName}}/image/upload
+Content-Type: multipart/form-data; boundary=----NestoryUploadBoundary
+
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="file"; filename="test-shirt-2.png"
+Content-Type: image/png
+
+< ./src/images/test-images/test-shirt.png
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="api_key"
+
+{{apiKey}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="timestamp"
+
+{{timestamp}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="folder"
+
+{{folder}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="allowed_formats"
+
+{{allowedFormats}}
+------NestoryUploadBoundary
+Content-Disposition: form-data; name="signature"
+
+{{getSignature}}
+------NestoryUploadBoundary--
+
+### 3-1. 이미지 생성 #1 - 정상 (201)
+# @name createImage1
+POST {{baseUrl}}/images
+Cookie: access_token={{login.response.headers.Set-Cookie}}
 Content-Type: application/json
+
+{
+  "fileUrl": "{{uploadToCloudinary1.response.body.secure_url}}",
+  "key": "{{uploadToCloudinary1.response.body.public_id}}"
+}
+
+### 3-2. 이미지 생성 #2 - 정상 (201)
+# @name createImage2
+POST {{baseUrl}}/images
 Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "fileUrl": "{{uploadToCloudinary2.response.body.secure_url}}",
+  "key": "{{uploadToCloudinary2.response.body.public_id}}"
+}
+
+### 4-1. 의류 생성 + 대표 이미지 #1 연결 (201)
+# @name createItemWithImage
+POST {{baseUrl}}/clothing-items
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
 
 {
   "name": "네이비 옥스포드 셔츠",
@@ -43,69 +133,69 @@ Cookie: access_token={{login.response.headers.Set-Cookie}}
   "seasons": ["SPRING", "FALL"],
   "subCategory": "셔츠",
   "color": "네이비",
-  "memo": "출근용 기본 셔츠"
+  "memo": "출근용 기본 셔츠",
+  "imageId": "{{imageId1}}"
 }
 
-### 의류 생성 - 필수값 누락 (400)
+### 4-2. 동일 이미지 #1로 중복 생성 시도 - 선점 충돌 (409)
 POST {{baseUrl}}/clothing-items
-Content-Type: application/json
 Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
 
 {
-  "name": "계절과 카테고리 누락"
-}
-
-### 의류 생성 - 허용되지 않은 필드 포함 (400, .strict())
-POST {{baseUrl}}/clothing-items
-Content-Type: application/json
-Cookie: access_token={{login.response.headers.Set-Cookie}}
-
-{
-  "name": "네이비 옥스포드 셔츠",
+  "name": "중복 이미지 테스트 셔츠",
   "category": "TOP",
   "seasons": ["SPRING"],
-  "extra": "불필요한 필드"
+  "imageId": "{{imageId1}}"
 }
 
-### 의류 수정 - 정상 (200)
+### 5-1. 의류 수정 - imageId 미전달 시 기존 이미지 #1 유지 (200)
 PATCH {{baseUrl}}/clothing-items/{{itemId}}
-Content-Type: application/json
 Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
 
 {
-  "memo": "수정된 메모",
-  "isAvailable": false
+  "memo": "메모만 수정"
 }
 
-### 의류 수정 - nullable 필드 null로 비우기 (200)
+### 5-2. 의류 수정 - 이미지 #2로 교체 (기존 #1 해제 확인) (200)
 PATCH {{baseUrl}}/clothing-items/{{itemId}}
-Content-Type: application/json
 Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
 
 {
-  "memo": null
+  "imageId": "{{imageId2}}"
 }
 
-### 의류 수정 - 빈 본문 (400)
+### 5-3. 의류 수정 - imageId: null로 연결 해제 (200)
 PATCH {{baseUrl}}/clothing-items/{{itemId}}
-Content-Type: application/json
 Cookie: access_token={{login.response.headers.Set-Cookie}}
-
-{}
-
-### 의류 수정 - 없는 ID (404)
-PATCH {{baseUrl}}/clothing-items/{{nonExistentId}}
 Content-Type: application/json
-Cookie: access_token={{login.response.headers.Set-Cookie}}
 
 {
-  "memo": "없는 아이템 수정"
+  "imageId": null
 }
 
-### 의류 삭제 - 정상 (200)
+### 6-1. 모든 의류 조회 - 쿠키 누락 (401)
+# @no-cookie-jar
+GET {{baseUrl}}/clothing-items
+
+### 6-2. 모든 의류 조회 - 정상 (200)
+GET {{baseUrl}}/clothing-items
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 7-1. 특정 의류 조회 - 정상 (200)
+GET {{baseUrl}}/clothing-items/{{itemId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 7-2. 특정 의류 조회 - 없는 ID (404)
+GET {{baseUrl}}/clothing-items/{{nonExistentId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 8-1. 의류 삭제 - 정상 (200)
 DELETE {{baseUrl}}/clothing-items/{{itemId}}
 Cookie: access_token={{login.response.headers.Set-Cookie}}
 
-### 의류 삭제 - 없는 ID (404)
+### 8-2. 의류 삭제 - 없는 ID (404)
 DELETE {{baseUrl}}/clothing-items/{{nonExistentId}}
 Cookie: access_token={{login.response.headers.Set-Cookie}}

@@ -2,10 +2,14 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { ClothingItemsRepository } from './clothing-items.repository.js';
 import type { CreateClothingItemDto, UpdateClothingItemDto } from './clothing-items.schema.js';
 import type { CreateClothingItemInput, UpdateClothingItemInput } from './clothing-items.types.js';
+import { ImagesService } from '../images/images.service.js';
 
 @Injectable()
 export class ClothingItemsService {
-  constructor(private readonly clothingItemsRepository: ClothingItemsRepository) {}
+  constructor(
+    private readonly clothingItemsRepository: ClothingItemsRepository,
+    private readonly imagesService: ImagesService,
+  ) {}
 
   // 모든 조회
   async findAllByUserId(userId: string) {
@@ -27,6 +31,10 @@ export class ClothingItemsService {
 
   // 생성
   async create(userId: string, dto: CreateClothingItemDto) {
+    if (dto.imageId) {
+      await this.imagesService.assertAttachable(userId, dto.imageId);
+    }
+
     const input: CreateClothingItemInput = {
       ...dto,
       userId,
@@ -38,6 +46,10 @@ export class ClothingItemsService {
   // 수정
   async update(id: string, userId: string, dto: UpdateClothingItemDto) {
     await this.findById(id, userId);
+
+    if (dto.imageId) {
+      await this.imagesService.assertAttachable(userId, dto.imageId, id);
+    }
 
     const input: UpdateClothingItemInput = {
       ...dto,

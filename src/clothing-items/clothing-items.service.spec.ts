@@ -2,6 +2,7 @@ import { ClothingItemsService } from './clothing-items.service.js';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClothingItemsRepository } from './clothing-items.repository.js';
+import type { ImagesService } from '../images/images.service.js';
 import { Category, Season } from '../generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 
@@ -14,6 +15,9 @@ describe('ClothingItemsService 유닛 테스트', () => {
     update: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
+  let imagesServiceMock: {
+    assertAttachable: ReturnType<typeof vi.fn>;
+  };
 
   // id 생성
   const userId = randomUUID();
@@ -21,6 +25,7 @@ describe('ClothingItemsService 유닛 테스트', () => {
   const clothingItemId = randomUUID();
   const nonClothingItemId = randomUUID();
   const createId = randomUUID();
+  const imageId = randomUUID();
 
   const mockClothingItem = {
     id: clothingItemId,
@@ -49,7 +54,14 @@ describe('ClothingItemsService 유닛 테스트', () => {
       delete: vi.fn(),
     };
 
-    service = new ClothingItemsService(repositoryMock as unknown as ClothingItemsRepository);
+    imagesServiceMock = {
+      assertAttachable: vi.fn(),
+    };
+
+    service = new ClothingItemsService(
+      repositoryMock as unknown as ClothingItemsRepository,
+      imagesServiceMock as unknown as ImagesService,
+    );
   });
 
   // 모든 조회
@@ -92,25 +104,49 @@ describe('ClothingItemsService 유닛 테스트', () => {
 
   // 생성
   describe('create', () => {
+    const baseDto = {
+      name: '생성 이름',
+      category: Category.BOTTOM,
+      subCategory: '생성 서브 카테고리',
+      color: '생성 색상',
+      seasons: [Season.SPRING, Season.FALL],
+      memo: '생성 메모',
+      clothingOwnerId: null,
+      storageLocationId: null,
+    };
+
     it('생성 데이터를 전달해 의류 아이템을 생성하고 결과를 반환해야 한다', async () => {
-      const dto = {
-        name: '생성 이름',
-        category: Category.BOTTOM,
-        subCategory: '생성 서브 카테고리',
-        color: '생성 색상',
-        seasons: [Season.SPRING, Season.FALL],
-        memo: '생성 메모',
-        clothingOwnerId: null,
-        storageLocationId: null,
-      };
+      const dto = { ...baseDto };
       const created = { id: createId, ...dto };
       repositoryMock.create.mockResolvedValue(created);
 
       const result = await service.create(userId, dto);
       const input = { ...dto, userId };
 
+      expect(imagesServiceMock.assertAttachable).not.toHaveBeenCalled();
       expect(repositoryMock.create).toHaveBeenCalledWith(input);
       expect(result).toEqual(created);
+    });
+
+    it('imageId가 있으면 연결 가능 여부를 검증한 뒤 의류 아이템을 생성하고 결과를 반환해야 한다', async () => {
+      const dto = { ...baseDto, imageId };
+      const created = { id: createId, ...dto };
+      imagesServiceMock.assertAttachable.mockResolvedValue(undefined);
+      repositoryMock.create.mockResolvedValue(created);
+
+      const result = await service.create(userId, dto);
+
+      expect(imagesServiceMock.assertAttachable).toHaveBeenCalledWith(userId, imageId);
+      expect(repositoryMock.create).toHaveBeenCalledWith({ ...dto, userId });
+      expect(result).toEqual(created);
+    });
+
+    it('imageId 검증이 실패하면 DB 생성을 중단해야 한다', async () => {
+      const dto = { ...baseDto, imageId };
+      imagesServiceMock.assertAttachable.mockRejectedValue(new NotFoundException('이미지 없음'));
+
+      await expect(service.create(userId, dto)).rejects.toThrow(NotFoundException);
+      expect(repositoryMock.create).not.toHaveBeenCalled();
     });
   });
 
@@ -126,8 +162,32 @@ describe('ClothingItemsService 유닛 테스트', () => {
       const input = dto;
 
       expect(repositoryMock.findById).toHaveBeenCalledWith(clothingItemId);
+      expect(imagesServiceMock.assertAttachable).not.toHaveBeenCalled();
       expect(repositoryMock.update).toHaveBeenCalledWith(clothingItemId, input);
       expect(result).toEqual(updated);
+    });
+
+    it('imageId가 있으면 현재 아이템 ID와 함께 검증한 뒤 의류 아이템을 수정하고 반환해야 한다', async () => {
+      const dto = { name: '수정 이름', imageId };
+      const updated = { ...mockClothingItem, ...dto };
+      repositoryMock.findById.mockResolvedValue(mockClothingItem);
+      imagesServiceMock.assertAttachable.mockResolvedValue(undefined);
+      repositoryMock.update.mockResolvedValue(updated);
+
+      const result = await service.update(clothingItemId, userId, dto);
+
+      expect(imagesServiceMock.assertAttachable).toHaveBeenCalledWith(userId, imageId, clothingItemId);
+      expect(repositoryMock.update).toHaveBeenCalledWith(clothingItemId, dto);
+      expect(result).toEqual(updated);
+    });
+
+    it('imageId 검증이 실패하면 DB 수정을 중단해야 한다', async () => {
+      const dto = { imageId };
+      repositoryMock.findById.mockResolvedValue(mockClothingItem);
+      imagesServiceMock.assertAttachable.mockRejectedValue(new ForbiddenException('다른 아이템에 연결된 이미지'));
+
+      await expect(service.update(clothingItemId, userId, dto)).rejects.toThrow(ForbiddenException);
+      expect(repositoryMock.update).not.toHaveBeenCalled();
     });
   });
 

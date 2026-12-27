@@ -50,8 +50,10 @@ describe('AuthService 유닛 테스트', () => {
 
   // 로그인
   describe('login', () => {
+    const baseDto = { email: mockUser.email, password: 'plain-password' };
+
     it('이메일과 비밀번호가 일치하면 토큰을 발급해 반환해야 한다', async () => {
-      const dto = { email: mockUser.email, password: 'plain-password' };
+      const dto = { ...baseDto };
       usersServiceMock.findByEmail.mockResolvedValue(mockUser);
       vi.mocked(bcrypt.compare).mockImplementation(async () => true);
       vi.mocked(issueTokens).mockResolvedValue(mockTokens);
@@ -65,7 +67,7 @@ describe('AuthService 유닛 테스트', () => {
     });
 
     it('이메일이 없으면 UnauthorizedException을 던져야 한다', async () => {
-      const dto = { email: 'unknown@example.com', password: 'plain-password' };
+      const dto = { ...baseDto, email: 'unknown@example.com' };
       usersServiceMock.findByEmail.mockResolvedValue(null);
 
       await expect(service.login(dto)).rejects.toThrow(UnauthorizedException);
@@ -74,7 +76,7 @@ describe('AuthService 유닛 테스트', () => {
     });
 
     it('비밀번호가 일치하지 않으면 UnauthorizedException을 던져야 한다', async () => {
-      const dto = { email: mockUser.email, password: 'wrong-password' };
+      const dto = { ...baseDto, password: 'wrong-password' };
       usersServiceMock.findByEmail.mockResolvedValue(mockUser);
       vi.mocked(bcrypt.compare).mockImplementation(async () => false);
 

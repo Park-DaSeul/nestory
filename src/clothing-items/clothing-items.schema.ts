@@ -26,6 +26,7 @@ export const createClothingItemSchema = z
     isAvailable: z.boolean().optional(),
     clothingOwnerId: uuidSchema.nullable().optional(),
     storageLocationId: uuidSchema.nullable().optional(),
+    imageId: uuidSchema.nullable().optional(),
   })
   .strict();
 

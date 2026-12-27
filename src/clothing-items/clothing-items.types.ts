@@ -12,6 +12,7 @@ export interface CreateClothingItemInput {
   isAvailable?: boolean;
   clothingOwnerId?: string | null;
   storageLocationId?: string | null;
+  imageId?: string | null;
 }
 
 // 수정
@@ -25,4 +26,5 @@ export interface UpdateClothingItemInput {
   isAvailable?: boolean;
   clothingOwnerId?: string | null;
   storageLocationId?: string | null;
+  imageId?: string | null;
 }

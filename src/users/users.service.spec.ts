@@ -94,15 +94,16 @@ describe('UsersService 유닛 테스트', () => {
 
   // 생성
   describe('create', () => {
+    const baseDto = {
+      email: 'new@example.com',
+      password: 'new-password',
+      nickname: '생성 닉네임',
+    };
+
     it('생성 데이터를 전달해 사용자를 생성하고 결과를 반환해야 한다', async () => {
-      const dto = {
-        email: 'new@example.com',
-        password: 'new-password',
-        nickname: '생성 닉네임',
-      };
+      const dto = { ...baseDto };
       const hashed = 'hashed-new-password';
       const created = { id: createId, ...dto };
-
       repositoryMock.findByEmail.mockResolvedValue(null);
       vi.mocked(hashPassword).mockResolvedValue(hashed);
       repositoryMock.create.mockResolvedValue(created);
@@ -117,11 +118,7 @@ describe('UsersService 유닛 테스트', () => {
     });
 
     it('이미 사용 중인 이메일이면 ConflictException을 던져야 한다', async () => {
-      const dto = {
-        email: mockUser.email,
-        password: 'new-password',
-        nickname: '생성 닉네임',
-      };
+      const dto = { ...baseDto, email: mockUser.email };
       repositoryMock.findByEmail.mockResolvedValue(mockUser);
 
       await expect(service.create(dto)).rejects.toThrow(ConflictException);
