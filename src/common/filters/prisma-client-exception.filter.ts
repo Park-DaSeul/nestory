@@ -15,6 +15,13 @@ export class PrismaClientExceptionFilter implements ExceptionFilter {
       });
     }
 
+    if (exception.code === 'P2002') {
+      return response.status(HttpStatus.CONFLICT).json({
+        statusCode: HttpStatus.CONFLICT,
+        message: '이미 존재하는 리소스입니다.',
+      });
+    }
+
     return response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
       message: '데이터베이스 요청 처리 중 오류가 발생했습니다.',

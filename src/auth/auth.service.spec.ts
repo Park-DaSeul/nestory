@@ -1,10 +1,10 @@
 import { AuthService } from './auth.service.js';
 import { NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { JwtService } from '@nestjs/jwt';
+import { UsersService } from '../users/users.service.js';
 import { randomUUID } from 'node:crypto';
 import * as bcrypt from 'bcrypt';
-import { UsersService } from '../users/users.service.js';
 import { type AuthTokens, issueTokens } from './auth.util.js';
 
 vi.mock('bcrypt', () => ({

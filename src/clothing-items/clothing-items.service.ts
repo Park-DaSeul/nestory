@@ -52,7 +52,16 @@ export class ClothingItemsService {
     }
 
     const input: UpdateClothingItemInput = {
-      ...dto,
+      ...(dto.name !== undefined ? { name: dto.name } : {}),
+      ...(dto.category !== undefined ? { category: dto.category } : {}),
+      ...(dto.subCategory !== undefined ? { subCategory: dto.subCategory } : {}),
+      ...(dto.color !== undefined ? { color: dto.color } : {}),
+      ...(dto.seasons !== undefined ? { seasons: dto.seasons } : {}),
+      ...(dto.memo !== undefined ? { memo: dto.memo } : {}),
+      ...(dto.isAvailable !== undefined ? { isAvailable: dto.isAvailable } : {}),
+      ...(dto.clothingOwnerId !== undefined ? { clothingOwnerId: dto.clothingOwnerId } : {}),
+      ...(dto.storageLocationId !== undefined ? { storageLocationId: dto.storageLocationId } : {}),
+      ...(dto.imageId !== undefined ? { imageId: dto.imageId } : {}),
     };
 
     return await this.clothingItemsRepository.update(id, input);

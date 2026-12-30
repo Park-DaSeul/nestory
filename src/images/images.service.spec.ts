@@ -1,7 +1,7 @@
 import { ImagesService } from './images.service.js';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ImagesRepository } from './images.repository.js';
+import type { ImagesRepository } from './images.repository.js';
 import { CloudinaryService } from './cloudinary/cloudinary.service.js';
 import { randomUUID } from 'node:crypto';
 

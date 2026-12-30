@@ -1,8 +1,8 @@
 import { UsersService } from './users.service.js';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { UsersRepository } from './users.repository.js';
 import { randomUUID } from 'node:crypto';
-import { UsersRepository } from './users.repository.js';
 import { hashPassword } from '../auth/auth.util.js';
 
 vi.mock('../auth/auth.util.js', () => ({

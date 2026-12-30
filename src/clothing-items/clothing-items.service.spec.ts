@@ -1,7 +1,7 @@
 import { ClothingItemsService } from './clothing-items.service.js';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClothingItemsRepository } from './clothing-items.repository.js';
+import type { ClothingItemsRepository } from './clothing-items.repository.js';
 import type { ImagesService } from '../images/images.service.js';
 import { Category, Season } from '../generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
@@ -135,9 +135,10 @@ describe('ClothingItemsService 유닛 테스트', () => {
       repositoryMock.create.mockResolvedValue(created);
 
       const result = await service.create(userId, dto);
+      const input = { ...dto, userId };
 
       expect(imagesServiceMock.assertAttachable).toHaveBeenCalledWith(userId, imageId);
-      expect(repositoryMock.create).toHaveBeenCalledWith({ ...dto, userId });
+      expect(repositoryMock.create).toHaveBeenCalledWith(input);
       expect(result).toEqual(created);
     });
 
@@ -153,13 +154,23 @@ describe('ClothingItemsService 유닛 테스트', () => {
   // 수정
   describe('update', () => {
     it('수정 데이터를 전달해 의류 아이템을 수정하고 결과를 반환해야 한다', async () => {
-      const dto = { name: '수정 이름', memo: '수정 메모' };
+      const dto = {
+        name: '수정 이름',
+        category: Category.OUTER,
+        subCategory: '코트',
+        color: '블랙',
+        seasons: [Season.WINTER],
+        memo: '수정 메모',
+        isAvailable: false,
+        clothingOwnerId: randomUUID(),
+        storageLocationId: randomUUID(),
+      };
       const updated = { ...mockClothingItem, ...dto };
       repositoryMock.findById.mockResolvedValue(mockClothingItem);
       repositoryMock.update.mockResolvedValue(updated);
 
       const result = await service.update(clothingItemId, userId, dto);
-      const input = dto;
+      const input = { ...dto };
 
       expect(repositoryMock.findById).toHaveBeenCalledWith(clothingItemId);
       expect(imagesServiceMock.assertAttachable).not.toHaveBeenCalled();
@@ -188,6 +199,18 @@ describe('ClothingItemsService 유닛 테스트', () => {
 
       await expect(service.update(clothingItemId, userId, dto)).rejects.toThrow(ForbiddenException);
       expect(repositoryMock.update).not.toHaveBeenCalled();
+    });
+
+    it('수정 필드가 모두 undefined면 빈 객체로 Repository에 전달해야 한다', async () => {
+      const dto = {};
+      repositoryMock.findById.mockResolvedValue(mockClothingItem);
+      repositoryMock.update.mockResolvedValue(mockClothingItem);
+
+      const result = await service.update(clothingItemId, userId, dto);
+
+      expect(imagesServiceMock.assertAttachable).not.toHaveBeenCalled();
+      expect(repositoryMock.update).toHaveBeenCalledWith(clothingItemId, {});
+      expect(result).toEqual(mockClothingItem);
     });
   });
 
