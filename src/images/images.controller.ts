@@ -12,11 +12,11 @@ export class ImagesController {
   // Cloudinary 업로드 서명 발급
   @Post('signature')
   @UseGuards(JwtCookieAuthGuard)
-  async createSignature(@CurrentUser() user: AuthUser | undefined) {
+  createSignature(@CurrentUser() user: AuthUser | undefined) {
     if (!user) {
       throw new UnauthorizedException('인증 정보가 없습니다.');
     }
-    return await this.imagesService.createUploadSignature(user.id);
+    return this.imagesService.createUploadSignature(user.id);
   }
 
   // 생성

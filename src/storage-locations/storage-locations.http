@@ -1,0 +1,138 @@
+@baseUrl = http://localhost:3000
+@email = test-user@example.com
+@password = Password123!
+@nonExistentId = 99999999-9999-4999-8999-999999999999
+@invalidId = not-a-uuid
+
+# 동적 참조 ID
+@locationId = {{createLocation.response.body.id}}
+@locationId2 = {{createLocation2.response.body.id}}
+
+### 0. 로그인 - 쿠키 발급 (200)
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 1-1. 보관 위치 생성 - 인증 쿠키 누락 (401)
+# @no-cookie-jar
+POST {{baseUrl}}/storage-locations
+Content-Type: application/json
+
+{
+  "name": "드레스룸"
+}
+
+### 1-2. 보관 위치 생성 - 정상 (201)
+# @name createLocation
+POST {{baseUrl}}/storage-locations
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "드레스룸"
+}
+
+### 1-3. 보관 위치 생성 - 동일 이름 중복 (409)
+POST {{baseUrl}}/storage-locations
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "드레스룸"
+}
+
+### 1-4. 보관 위치 생성 - Zod 검증 - 빈 이름 (400)
+POST {{baseUrl}}/storage-locations
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "   "
+}
+
+### 1-5. 보관 위치 생성 - Zod 검증 - 허용되지 않은 필드 포함 (400, .strict())
+POST {{baseUrl}}/storage-locations
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "현관 신발장",
+  "extraField": "blocked"
+}
+
+### 2-1. 모든 보관 위치 조회 - 쿠키 누락 (401)
+# @no-cookie-jar
+GET {{baseUrl}}/storage-locations
+
+### 2-2. 모든 보관 위치 조회 - 정상 (200)
+GET {{baseUrl}}/storage-locations
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 3-1. 특정 보관 위치 조회 - 정상 (200)
+GET {{baseUrl}}/storage-locations/{{locationId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 3-2. 특정 보관 위치 조회 - 없는 ID (404)
+GET {{baseUrl}}/storage-locations/{{nonExistentId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 3-3. 특정 보관 위치 조회 - 잘못된 UUID 형식 (400)
+GET {{baseUrl}}/storage-locations/{{invalidId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 4-1. 보관 위치 수정 - 정상 (200)
+PATCH {{baseUrl}}/storage-locations/{{locationId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "수정된 보관 위치"
+}
+
+### 4-2. 보관 위치 수정 - Zod 검증 - 수정 항목 없음 (400)
+PATCH {{baseUrl}}/storage-locations/{{locationId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{}
+
+### 4-3a. 보관 위치 생성 2 - 정상 (201)
+# @name createLocation2
+POST {{baseUrl}}/storage-locations
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "거실 수납장"
+}
+
+### 4-3b. 보관 위치 수정 - 중복 이름으로 변경 (409)
+PATCH {{baseUrl}}/storage-locations/{{locationId2}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "수정된 보관 위치"
+}
+
+### 4-4. 보관 위치 수정 - 없는 ID (404)
+PATCH {{baseUrl}}/storage-locations/{{nonExistentId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+Content-Type: application/json
+
+{
+  "name": "없는 대상"
+}
+
+### 5-1. 보관 위치 삭제 - 정상 (200)
+DELETE {{baseUrl}}/storage-locations/{{locationId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
+
+### 5-2. 보관 위치 삭제 - 없는 ID (404)
+DELETE {{baseUrl}}/storage-locations/{{nonExistentId}}
+Cookie: access_token={{login.response.headers.Set-Cookie}}
