@@ -35,9 +35,7 @@ export class ClothingOwnersRepository {
   async update(id: string, input: UpdateClothingOwnerInput) {
     return await this.prisma.clothingOwner.update({
       where: { id },
-      data: {
-        ...(input.name !== undefined ? { name: input.name } : {}),
-      },
+      data: input.name !== undefined ? { name: input.name } : {},
     });
   }
 

@@ -27,8 +27,8 @@ export class ImagesCleanupService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  onModuleDestroy() {
-    this.task?.stop();
+  async onModuleDestroy() {
+    await this.task?.stop();
   }
 
   async runCleanup(retentionHours = 24): Promise<number> {

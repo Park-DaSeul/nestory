@@ -8,6 +8,7 @@ import { ClothingOwnersModule } from './clothing-owners/clothing-owners.module.j
 import { CronModule } from './cron/cron.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { StorageLocationsModule } from './storage-locations/storage-locations.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { UsersModule } from './users/users.module.js';
     CronModule,
     ImagesModule,
     PrismaModule,
+    StorageLocationsModule,
     UsersModule,
   ],
   controllers: [AppController],

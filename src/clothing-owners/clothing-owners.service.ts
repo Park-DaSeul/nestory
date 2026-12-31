@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ClothingOwnersRepository } from './clothing-owners.repository.js';
 import type { CreateClothingOwnerDto, UpdateClothingOwnerDto } from './clothing-owners.schema.js';
 import type { CreateClothingOwnerInput, UpdateClothingOwnerInput } from './clothing-owners.types.js';
@@ -39,9 +39,7 @@ export class ClothingOwnersService {
   async update(id: string, userId: string, dto: UpdateClothingOwnerDto) {
     await this.findById(id, userId);
 
-    const input: UpdateClothingOwnerInput = {
-      ...(dto.name !== undefined ? { name: dto.name } : {}),
-    };
+    const input: UpdateClothingOwnerInput = dto.name !== undefined ? { name: dto.name } : {};
 
     return await this.clothingOwnersRepository.update(id, input);
   }
